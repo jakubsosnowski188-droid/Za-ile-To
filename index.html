@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Za ile to? 1.3</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800&family=Unbounded:wght@800&family=Figtree:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:500 17px Figtree,sans-serif;background:#2438c9;color:#141414;min-height:100vh;padding:14px;text-align:center}
+main{max-width:540px;margin:auto}
+h1{font:800 clamp(30px,9vw,48px) Unbounded,sans-serif;color:#ffe14a;margin:6px 0 10px}
+#info{color:#fff;font-weight:800;margin-bottom:12px;min-height:1.4em}
+.metka{background:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 0 #14207a}
+.foto{height:280px;width:100%;object-fit:contain;font-size:140px;line-height:280px}
+h2{font:800 21px Unbounded,sans-serif;margin:10px 0}
+input,button,select{font:800 19px Figtree,sans-serif;border:3px solid #141414;border-radius:10px;padding:11px;width:100%;margin-top:9px;background:#fff}
+button{background:#ffe14a;cursor:pointer}
+#wynik{font:800 26px Unbounded,sans-serif;margin:12px 0}
+a{color:#2438c9;font-size:13px}
+.swieta{background:#c8102e;color:#fff}
+.snieg{position:fixed;top:-30px;color:#fff;pointer-events:none;animation:spad linear infinite}
+@keyframes spad{to{transform:translateY(110vh)}}
+@media (prefers-reduced-motion:reduce){.snieg{display:none}}
+.g0{--g:#c2185b}.g1{--g:#00796b}
+input.g0,input.g1{border-color:var(--g);border-width:5px}
+.tablica{display:flex;gap:8px;margin-top:8px}
+.tablica>span,.pas,.karta{background:var(--g);color:#fff;border-radius:12px;padding:10px;font-weight:800}
+.tablica>span{flex:1;font-size:14px}.tablica b{display:block;font:800 26px Unbounded,sans-serif}
+.pas,.karta{margin-top:9px}
+.karta i{display:block;height:10px;background:#ffe14a;border-radius:5px;margin-top:6px}
+/* wygląd 2.0: nocne niebo i szampańskie złoto */
+.v2{background:radial-gradient(circle at 50% -10%,#5b2a86,#1a1040 45%,#070716) fixed;color:#fff7e6}
+.v2 main{position:relative;z-index:1}
+.v2 h1{font:italic 800 clamp(48px,15vw,80px) 'Playfair Display',serif;background:linear-gradient(100deg,#b8862b,#fff1b8,#d4a33f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.v2 #info{color:#f5d98b}
+.v2 .metka{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid rgba(245,217,139,.5);border-radius:36px 8px;box-shadow:0 24px 60px #0009,0 0 40px #a45cff33;padding:20px}
+.v2 h2{font:italic 800 28px 'Playfair Display',serif;color:#ffe9ac}
+.v2 input,.v2 select{background:#120c2e;color:#fff;border:1px solid #d4a33f;border-radius:30px}
+.v2 button{background:linear-gradient(100deg,#d4a33f,#ffe9ac,#d4a33f);color:#1a1040;border:0;border-radius:30px;box-shadow:0 6px 18px #d4a33f44;transition:transform .15s}
+.v2 button:hover,.v2 button:focus-visible{transform:translateY(-3px)}
+.v2 button[data-t]{text-align:left;padding:22px 24px;background:linear-gradient(120deg,#3a1d6e,#7b2a7a);color:#fff;border:1px solid #f5d98b;border-radius:28px 6px}
+.v2 .swieta{background:linear-gradient(100deg,#ff4d8d,#7b5cff);color:#fff}
+.v2 img.foto{background:#fff;border-radius:50% 50% 16px 16px/35% 35% 16px 16px;border:4px solid #d4a33f;padding:22px}
+.v2 a{color:#ffe9ac}
+.iskra{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;animation:wybuch 1.2s ease-out forwards}
+@keyframes wybuch{to{transform:translate(var(--x),var(--y));opacity:0}}
+@media (prefers-reduced-motion:reduce){.iskra{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Za ile to?</h1>
+<p id="zegar" style="color:#fff;font-weight:800;margin-bottom:8px"></p>
+<p id="info" aria-live="polite"></p>
+<div class="metka" id="ekran"></div>
+<button id="muzyka" style="margin-top:22px">🎵 Muzyka</button>
+</main>
+<script>
+// nazwa|artykuł w angielskiej Wikipedii|orientacyjna cena w zł
+const DANE={
+'🍔 Jedzenie':`Big Mac|Big_Mac|20
+Nutella 350 g|Nutella|16
+Kebab|Doner_kebab|28
+Pączek|Doughnut|5
+Pizza margherita|Pizza_Margherita|32
+Banany, 1 kg|Banana|7
+Arbuz, cały|Watermelon|20
+Awokado, sztuka|Avocado|5
+Ananas|Pineapple|9
+Masło, kostka|Butter|7
+Jajka, 10 sztuk|Egg_as_food|11
+Bochenek chleba|Bread|6
+Tabliczka czekolady|Chocolate_bar|6
+Coca-Cola 1,5 l|Coca-Cola|8
+Red Bull, puszka|Red_Bull|6
+Porcja sushi (zestaw)|Sushi|60
+Pierogi w barze|Pierogi|25
+Croissant|Croissant|6
+Parmezan, 1 kg|Parmesan|110
+Szafran, 1 g|Saffron|45
+Hamburger|Hamburger|25
+Hot dog na stacji|Hot_dog|9
+Frytki, porcja|French_fries|12
+Ramen|Ramen|45
+Lody, gałka|Ice_cream|7
+Oscypek, sztuka|Oscypek|12
+Kiełbasa, 1 kg|Kielbasa|35
+Ser cheddar, 1 kg|Cheddar_cheese|55
+Truskawki, 1 kg|Strawberry|20
+Cytryny, 1 kg|Lemon|10
+Pomidory, 1 kg|Tomato|12
+Ziemniaki, 1 kg|Potato|3
+Mleko, 1 l|Milk|4
+Cukier, 1 kg|Sugar|4
+Kawa ziarnista, 1 kg|Coffee_bean|80
+Miód, słoik|Honey|40
+Kawior, 30 g|Caviar|200
+Popcorn w kinie|Popcorn|22
+Donut|Dunkin'_Donuts|8
+Wata cukrowa|Cotton_candy|10`,
+'📱 Elektronika':`PlayStation 5|PlayStation_5|2500
+Nintendo Switch|Nintendo_Switch|1200
+Steam Deck|Steam_Deck|2600
+AirPods Pro|AirPods_Pro|1100
+Apple Watch|Apple_Watch|1900
+iPad|IPad|1700
+Kindle|Amazon_Kindle|550
+GoPro|GoPro|1600
+Aparat Polaroid|Instant_camera|400
+Dron z kamerą|Unmanned_aerial_vehicle|2000
+Gogle VR Meta Quest|Meta_Quest_3|2300
+Mysz komputerowa|Computer_mouse|80
+Klawiatura mechaniczna|Computer_keyboard|300
+Drukarka domowa|Inkjet_printing|350
+Telewizor 55 cali|Smart_TV|2000
+Game Boy (używany)|Game_Boy|300
+Tamagotchi|Tamagotchi|100
+Pendrive 64 GB|USB_flash_drive|30
+PlayStation 2 (używana)|PlayStation_2|200
+PSP (używana)|PlayStation_Portable|250
+Xbox 360 (używany)|Xbox_360|250
+Wii (używana)|Wii|250
+Kontroler DualSense|DualSense|320
+iPhone (nowy)|IPhone|4500
+MacBook Air|MacBook_Air|4800
+Słuchawki nauszne|Headphones|250
+Głośnik Bluetooth|Wireless_speaker|200
+Powerbank|Battery_charger|100
+Kamerka internetowa|Webcam|150
+Mikrofon USB|Microphone|300
+Projektor domowy|Video_projector|1500
+Router Wi-Fi|Wireless_router|200
+Walkman (używany)|Walkman|200
+Gramofon|Phonograph|700
+Drukarka 3D|3D_printing|1500
+Kalkulator naukowy|Scientific_calculator|70`,
+'🏠 Dom':`Pralka|Washing_machine|1700
+Zmywarka|Dishwasher|1800
+Lodówka|Refrigerator|2200
+Mikrofalówka|Microwave_oven|400
+Toster|Toaster|120
+Czajnik elektryczny|Electric_kettle|100
+Odkurzacz pionowy|Vacuum_cleaner|900
+Robot sprzątający|Robotic_vacuum_cleaner|1500
+Ekspres do kawy|Espresso_machine|1800
+Frytkownica beztłuszczowa|Air_fryer|400
+Żelazko|Clothes_iron|150
+Suszarka do włosów|Hair_dryer|150
+Wiertarka|Drill|250
+Kosiarka spalinowa|Lawn_mower|1500
+Kostka Rubika|Rubik's_Cube|60
+Parasol|Umbrella|40
+Blender|Blender|200
+Piekarnik|Oven|1500
+Płyta indukcyjna|Induction_cooking|1200
+Klimatyzator|Air_conditioning|2500
+Wentylator|Fan_(machine)|120
+Grzejnik olejowy|Oil_heater|250
+Maszyna do szycia|Sewing_machine|700
+Myjka ciśnieniowa|Pressure_washing|500
+Sofa|Couch|2000
+Materac|Mattress|900
+Fotel biurowy|Office_chair|500
+Drabina|Ladder|200
+Młotek|Hammer|30
+Piła łańcuchowa|Chainsaw|700
+Grill węglowy|Barbecue_grill|300
+Budzik|Alarm_clock|50`,
+'⚽ Hobby':`Rower górski|Mountain_bike|2500
+Hulajnoga elektryczna|Motorized_scooter|1800
+Deskorolka|Skateboard|250
+Rolki|Inline_skates|300
+Gitara elektryczna|Electric_guitar|900
+Ukulele|Ukulele|180
+Pianino cyfrowe|Digital_piano|2500
+Perkusja|Drum_kit|2500
+Skrzypce dla ucznia|Violin|700
+Piłka meczowa|Ball_(association_football)|500
+Namiot dla 2 osób|Tent|300
+Narty z wiązaniami|Ski|1800
+Deska surfingowa|Surfboard|2000
+Kajak|Kayak|2000
+Teleskop dla amatora|Telescope|700
+Szachy drewniane|Chess_set|150
+Monopoly|Monopoly_(game)|120
+Jacuzzi ogrodowe|Hot_tub|6000
+Rower szosowy|Road_bicycle|4500
+BMX|BMX_bike|1200
+Łyżwy|Ice_skate|200
+Rakieta tenisowa|Racket_(sports_equipment)|300
+Stół do tenisa|Table_tennis|900
+Stół bilardowy|Billiard_table|4000
+Tarcza do darta|Darts|150
+Bieżnia|Treadmill|2000
+Hantle, komplet|Dumbbell|250
+Wędka|Fishing_rod|200
+Śpiwór|Sleeping_bag|200
+Lornetka|Binoculars|300
+Saksofon|Saxophone|3500
+Flet prosty|Recorder_(musical_instrument)|30
+Akordeon|Accordion|3000
+Harmonijka|Harmonica|80
+Trampolina|Trampoline|800
+Puzzle, 1000 elementów|Jigsaw_puzzle|50`,
+'🚗 Auta i luksus':`Lamborghini Huracán|Lamborghini_Huracán|1200000
+Ferrari F8|Ferrari_F8|1300000
+Bugatti Chiron|Bugatti_Chiron|12000000
+Porsche 911 (nowe)|Porsche_911|700000
+Ford Mustang (nowy)|Ford_Mustang|300000
+Tesla Model 3|Tesla_Model_3|185000
+Toyota Corolla (nowa)|Toyota_Corolla|115000
+Dacia Duster (nowa)|Dacia_Duster|90000
+Fiat 126p (używany)|Fiat_126|15000
+FSO Polonez (używany)|FSO_Polonez|10000
+Skuter 50 cm³|Scooter_(motorcycle)|6000
+Quad|All-terrain_vehicle|15000
+Skuter wodny|Personal_watercraft|60000
+Traktor (nowy)|Tractor|300000
+Rolex Submariner|Rolex_Submariner|45000
+Zegarek Casio F-91W|Casio_F-91W|80
+Crocsy|Crocs|200
+Okulary Ray-Ban Wayfarer|Ray-Ban_Wayfarer|650
+Volkswagen Golf (nowy)|Volkswagen_Golf|130000
+BMW M3|BMW_M3|500000
+Audi A4 (nowe)|Audi_A4|200000
+Mercedes klasy G|Mercedes-Benz_G-Class|800000
+Rolls-Royce Phantom|Rolls-Royce_Phantom|2800000
+McLaren 720S|McLaren_720S|1500000
+Tesla Cybertruck|Tesla_Cybertruck|350000
+Jeep Wrangler|Jeep_Wrangler|300000
+Suzuki Jimny|Suzuki_Jimny|120000
+Mazda MX-5|Mazda_MX-5|150000
+Motocykl sportowy|Sport_bike|60000
+Kamper (nowy)|Campervan|350000
+Jacht motorowy|Yacht|1500000
+Helikopter Robinson R44|Robinson_R44|2000000
+Cessna 172|Cessna_172|1800000
+Rolex Daytona|Rolex_Daytona|70000
+Torebka Birkin|Birkin_bag|50000
+Buty Air Jordan 1|Air_Jordan|800`,
+'🎄 Święta':`Choinka żywa, ok. 1,5 m|Christmas_tree|150
+Lampki choinkowe|Christmas_lights|50
+Bombka, sztuka|Christmas_ornament|8
+Kalendarz adwentowy|Advent_calendar|30
+Karp, 1 kg|Eurasian_carp|35
+Pierniki, paczka|Gingerbread|12
+Laska cukrowa|Candy_cane|3
+Gwiazda betlejemska w doniczce|Poinsettia|25
+Mandarynki, 1 kg|Mandarin_orange|9
+Makowiec, 1 kg|Poppy_seed_roll|50
+Strój Mikołaja|Santa_suit|100
+Sanki drewniane|Sled|150
+Skarpeta na prezenty|Christmas_stocking|30
+Wieniec świąteczny|Wreath|80
+Świeca|Candle|20
+Dziadek do orzechów, figurka|Nutcracker_doll|80
+Szopka|Nativity_scene|150
+Śnieżna kula|Snow_globe|50
+Petardy i fajerwerki, zestaw|Fireworks|150
+Szampan, butelka|Champagne|180
+Barszcz w kartonie|Borscht|9
+Uszka, 1 kg|Uszka|50
+Śledzie, 1 kg|Herring_as_food|35
+Suszone śliwki, 1 kg|Prune|40`};
+
+// --- daty (czas z zegara urządzenia gracza); adres z ?podglad pokazuje 2.0 wcześniej ---
+const PODGLAD=typeof location!=='undefined'&&location.search.includes('podglad');
+const START2=new Date(2026,11,30,15,0);
+const teraz=PODGLAD?START2:new Date();
+const V2=teraz>=START2;
+const m=teraz.getMonth(),d=teraz.getDate();
+const SYLWESTER=V2&&((m===11&&(d===31||(d===30&&teraz.getHours()>=15)))||(m===0&&d<=2));
+const SWIATECZNY=m===11&&!SYLWESTER;
+const EKAT=SYLWESTER?'🎆 Sylwester':SWIATECZNY?'🎄 Święta':null;
+if(V2)DANE['🎆 Sylwester']=`Wino musujące, butelka|Sparkling_wine|30
+Prosecco, butelka|Prosecco|35
+Zimne ognie, paczka|Sparkler|8
+Konfetti, paczka|Confetti|10
+Balony, 10 sztuk|Balloon|15
+Trąbka imprezowa|Party_horn|5
+Tuba z konfetti|Party_popper|12
+Kula dyskotekowa|Disco_ball|80
+Lampion papierowy|Paper_lantern|15
+Chipsy, paczka|Potato_chip|8
+Smoking|Tuxedo|900
+Sukienka wieczorowa|Evening_gown|350`;
+// otwarta gra sama się odświeży, gdy wybije godzina
+if(!V2&&typeof location!=='undefined'&&START2-teraz<864e5)setTimeout(()=>location.reload(),START2-teraz+1000);
+
+// przy każdej aktualizacji zmień WERSJA i dopisz linijkę na górze ZMIANY
+const WERSJA=V2?'2.0':'1.3';
+const ZMIANY=[['1.3','Dwa razy więcej rzeczy. Poprawki: ceny z groszami, ikona gdy zdjęcie się nie wczyta, zapasowe źródło zdjęć, zegar do eventu sylwestrowego'],['1.2','Nowy pojedynek: imiona, kolory, wybór rund, stawka x2 i podsumowanie'],['1.1','Cicha muzyka w tle z przyciskiem wyłączania'],['1.0','Pierwsze wydanie: 3 tryby, kategoria Święta i świąteczny event']];
+if(V2)ZMIANY.unshift(['2.0','Całkiem nowy wygląd, event sylwestrowy z fajerwerkami i kategoria Sylwester']);
+const EVENT=EKAT!==null;
+
+const $=id=>document.getElementById(id), zl=n=>n.toLocaleString('pl-PL')+' zł';
+const WSZYSTKO=Object.entries(DANE).flatMap(([kat,t])=>t.split('\n').map(w=>{const[n,a,c]=w.split('|');return{n,a,c:+c,kat}}));
+const czytaj=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const zapisz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let g,zegar,audio;
+
+function dzwiek(ok){
+  try{audio??=new AudioContext();const o=audio.createOscillator(),v=audio.createGain();
+  o.frequency.value=ok?880:180;v.gain.value=.1;o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}catch(e){}
+}
+function menu(){
+  clearInterval(zegar);g=null;
+  $('info').textContent=`${WSZYSTKO.length} rzeczy do wycenienia. Rekord: ${czytaj('rekord2',0)}`;
+  $('ekran').innerHTML=`<h2>Wybierz grę</h2><select id="kat" aria-label="Kategoria"><option value="">Wszystkie kategorie</option>${Object.keys(DANE).map(k=>`<option>${k}</option>`).join('')}</select>
+  <button data-t="klasyk">Klasyczna, 10 rund</button><button data-t="czas">Na czas, 15 sekund</button><button data-t="duet">Dwóch graczy</button>
+  ${EVENT?`<button id="event" class="swieta">${SYLWESTER?'🎆 Event sylwestrowy':'🎅 Świąteczny event'}: punkty x2</button>`:''}<button id="akt">Aktualizacje (wersja ${WERSJA})</button>`;
+  if(EVENT)$('event').onclick=()=>start('klasyk',EKAT);
+  $('akt').onclick=aktualizacje;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='duet'?ustawDuet($('kat').value):start(b.dataset.t,$('kat').value));
+}
+function aktualizacje(){
+  $('ekran').innerHTML=`<h2>Aktualizacje</h2>${ZMIANY.map(([v,t])=>`<p><b>${v}</b> ${t}</p>`).join('')}<button id="menu">Wróć do menu</button>`;
+  $('menu').onclick=menu;
+}
+function start(tryb,kat,ile=10){
+  const pula=WSZYSTKO.filter(r=>!kat||r.kat===kat);
+  // najpierw rzeczy, których jeszcze nie było
+  let widziane=czytaj('widziane',[]);
+  let nowe=pula.filter(r=>!widziane.includes(r.a));
+  if(nowe.length<ile){widziane=widziane.filter(a=>!pula.some(r=>r.a===a));nowe=pula;zapisz('widziane',widziane)}
+  const talia=[...nowe].sort(()=>Math.random()-.5).slice(0,ile);
+  g={tryb,kat,talia,i:0,pkt:[0,0],seria:0,typy:[]};
+  runda();
+}
+const gracz=()=>g.tryb==='duet'?g.typy.length:0;
+function pasek(){
+  if(g.tryb==='duet')return tablica();
+  $('info').textContent=`Runda ${g.i+1}/${g.talia.length}. `+(g.tryb==='duet'?`Gracz 1: ${g.pkt[0]}, Gracz 2: ${g.pkt[1]}`:`Punkty: ${g.pkt[0]}, seria: ${g.seria}`);
+}
+async function zdjecie(a){
+  const t=encodeURIComponent(a);
+  for(const [url,wez] of [
+    ['https://en.wikipedia.org/api/rest_v1/page/summary/'+t,d=>d.thumbnail?.source],
+    ['https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&redirects=1&titles='+t,d=>Object.values(d.query.pages)[0].thumbnail?.source]]){
+    const stop=new AbortController(),czas=setTimeout(()=>stop.abort(),4000);
+    try{const x=wez(await (await fetch(url,{signal:stop.signal})).json());if(x)return x}
+    catch(e){}finally{clearTimeout(czas)}
+  }
+}
+async function runda(){
+  const gra=g,r=g.talia[g.i];g.typy=[];pasek();
+  $('ekran').textContent='Ładuję zdjęcie…';
+  const foto=await zdjecie(r.a);
+  if(g!==gra)return;
+  zapisz('widziane',[...new Set([...czytaj('widziane',[]),r.a])]);
+  const ikona=`<div class="foto">${r.kat.split(' ')[0]}</div>`;
+  $('ekran').innerHTML=`${foto?`<img class="foto" src="${foto}" alt="${r.n}" onerror="this.outerHTML='<div class=foto>${r.kat.split(' ')[0]}</div>'">`:ikona}<a href="https://en.wikipedia.org/wiki/${r.a}" target="_blank" rel="noopener">Artykuł w Wikipedii</a><h2>${r.n}</h2><div id="dol"></div><button id="wyjdz">Menu</button>`;
+  $('wyjdz').onclick=menu;
+  pytaj(r);
+}
+function pytaj(r){
+  if(g.tryb==='duet')return przekaz(r);
+  $('dol').innerHTML=`<form id="f">${g.tryb==='duet'?`<p>Gracz ${gracz()+1}, wpisz cenę (drugi nie patrzy)</p>`:''}<input id="typ" type="number" step="any" inputmode="numeric" placeholder="Cena w zł" aria-label="Cena w zł"><button>Sprawdź</button></form>`;
+  $('f').onsubmit=e=>{e.preventDefault();const v=+$('typ').value;if(v>0)typ(r,v)};
+  if(g.tryb==='czas'){
+    let s=15;const licz=()=>$('info').textContent=`Zostało ${s} s. Punkty: ${g.pkt[0]}`;licz();
+    zegar=setInterval(()=>{s--;licz();if(!s)typ(r,0)},1000);
+  }
+}
+function typ(r,v){
+  clearInterval(zegar);g.typy.push(v);
+  if(g.tryb==='duet')return typDuet(r);
+  if(g.tryb==='duet'&&g.typy.length<2)return pytaj(r);
+  let opis='';
+  g.typy.forEach((t,i)=>{
+    const blad=Math.abs(t-r.c)/r.c;
+    let p=Math.max(0,Math.round(1000*(1-blad)));
+    if(g.tryb!=='duet'){g.seria=blad<=.25?g.seria+1:0;if(g.seria>1)p=Math.round(p*(1+Math.min(g.seria-1,5)*.2))}
+    if(EVENT&&g.kat===EKAT)p*=2;
+    g.pkt[i]+=p;
+    opis+=`<p>${g.tryb==='duet'?`Gracz ${i+1}`:'Twój typ'}: ${t?zl(t):'brak'}, +${p}</p>`;
+  });
+  dzwiek(g.typy.some(t=>Math.abs(t-r.c)/r.c<=.25));
+  $('dol').innerHTML=`<p id="wynik">Około ${zl(r.c)}</p>${opis}<button id="dalej">Dalej</button>`;
+  pasek();
+  $('dalej').onclick=()=>++g.i<g.talia.length?runda():koniec();
+}
+function koniec(){
+  if(g.tryb==='duet')return koniecDuet();
+  const[a,b]=g.pkt;let tekst;
+  if(g.tryb==='duet')tekst=a===b?'Remis!':`Wygrywa gracz ${a>b?1:2}!`;
+  else{const rek=czytaj('rekord2',0);tekst=a>rek?'Nowy rekord!':'Rekord: '+rek;if(a>rek)zapisz('rekord2',a)}
+  $('info').textContent='';
+  $('ekran').innerHTML=`<h2>Koniec gry</h2><p id="wynik">${g.tryb==='duet'?a+' : '+b:a}</p><p>${tekst}</p><button id="menu">Wróć do menu</button>`;
+  $('menu').onclick=menu;
+}
+if(SWIATECZNY)for(let i=0;i<25;i++)document.body.insertAdjacentHTML('beforeend',`<span class="snieg" aria-hidden="true" style="left:${Math.random()*97}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*9}s">❄</span>`);
+// muzyka tworzona w przeglądarce, bez plików; 0 to pauza
+const NUTY=[262,330,392,330,220,262,330,0,175,220,262,220,196,247,294,0];
+let gra_muzyka=czytaj('muzyka',true),nuta=0,petla;
+function zagraj(){
+  const f=NUTY[nuta++%NUTY.length];
+  if(!f||document.hidden)return;
+  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();
+  o.frequency.value=f;
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.03,t+.05);v.gain.linearRampToValueAtTime(0,t+.8);
+  o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.85);
+}
+function muzyka(){
+  clearInterval(petla);petla=null;
+  $('muzyka').textContent=gra_muzyka?'🔊 Muzyka włączona':'🔇 Muzyka wyłączona';
+  if(!gra_muzyka)return;
+  try{audio??=new AudioContext();audio.resume();petla=setInterval(zagraj,450)}catch(e){}
+}
+$('muzyka').textContent=gra_muzyka?'🔊 Muzyka włączona':'🔇 Muzyka wyłączona';
+// przeglądarki pozwalają na dźwięk dopiero po pierwszym kliknięciu
+document.addEventListener('click',e=>{
+  if(e.target.id==='muzyka'){gra_muzyka=!petla;zapisz('muzyka',gra_muzyka);muzyka()}
+  else if(!petla)muzyka();
+});
+// --- pojedynek dwóch graczy ---
+const czysc=t=>t.replace(/[<>&"]/g,'');
+function ustawDuet(kat){
+  $('ekran').innerHTML=`<h2>Pojedynek</h2><form id="duet">
+  <input id="n0" class="g0" maxlength="12" placeholder="Imię gracza 1" aria-label="Imię gracza 1">
+  <input id="n1" class="g1" maxlength="12" placeholder="Imię gracza 2" aria-label="Imię gracza 2">
+  <select id="ile" aria-label="Liczba rund"><option value="5">5 rund</option><option value="10" selected>10 rund</option><option value="15">do 15 rund</option></select>
+  <button>Start</button></form><button id="menu">Wróć do menu</button>`;
+  $('menu').onclick=menu;
+  $('duet').onsubmit=e=>{
+    e.preventDefault();
+    const imie=[0,1].map(i=>czysc($('n'+i).value||'')||'Gracz '+(i+1));
+    start('duet',kat,+$('ile').value||10);
+    Object.assign(g,{imie,wygrane:[0,0],x2:[true,true],stawka:[1,1]});tablica();
+  };
+}
+function tablica(){
+  if(!g.imie)return;
+  $('info').innerHTML=`Runda ${g.i+1}/${g.talia.length}<span class="tablica">${[0,1].map(i=>`<span class="g${i}">${g.imie[i]}<b>${g.pkt[i]}</b>wygrane rundy: ${g.wygrane[i]}</span>`).join('')}</span>`;
+}
+function przekaz(r){
+  const i=g.typy.length;
+  $('dol').innerHTML=`<p class="pas g${i}">Telefon bierze: ${g.imie[i]}</p><button id="gotowy">Jestem gotowy</button>`;
+  $('gotowy').onclick=()=>{
+    $('dol').innerHTML=`<form id="f"><p class="pas g${i}">${g.imie[i]}, wpisz cenę</p><input id="typ" type="password" inputmode="decimal" placeholder="Cena w zł" aria-label="Cena w zł">
+    ${g.x2[i]?'<label><input type="checkbox" id="x2" style="width:auto"> Stawka x2 (raz na grę)</label>':''}<button>Zatwierdź</button></form>`;
+    $('f').onsubmit=e=>{
+      e.preventDefault();const v=+$('typ').value;if(!(v>0))return;
+      g.stawka[i]=g.x2[i]&&$('x2').checked?2:1;
+      if(g.stawka[i]===2)g.x2[i]=false;
+      typ(r,v);
+    };
+  };
+}
+function typDuet(r){
+  if(g.typy.length<2)return przekaz(r);
+  const blad=g.typy.map(t=>Math.abs(t-r.c)/r.c);
+  const zw=blad[0]===blad[1]?-1:blad[0]<blad[1]?0:1;
+  const pkt=blad.map((b,i)=>Math.max(0,Math.round(1000*(1-b)))*g.stawka[i]*(EVENT&&g.kat===EKAT?2:1));
+  pkt.forEach((p,i)=>g.pkt[i]+=p);
+  if(zw>=0)g.wygrane[zw]++;
+  dzwiek(zw>=0);
+  $('dol').innerHTML=`<p id="wynik">Około ${zl(r.c)}</p><p>${zw<0?'Remis w tej rundzie':'Rundę bierze '+g.imie[zw]}</p>${[0,1].map(i=>`<div class="karta g${i}">${g.imie[i]}: ${zl(g.typy[i])}, +${pkt[i]}${g.stawka[i]===2?' (x2)':''}<i style="width:${Math.max(3,100-blad[i]*100)}%"></i></div>`).join('')}<button id="dalej">Dalej</button>`;
+  tablica();
+  $('dalej').onclick=()=>++g.i<g.talia.length?runda():koniec();
+}
+function koniecDuet(){
+  const[a,b]=g.pkt,{kat,talia}=g,zw=a===b?-1:a>b?0:1;
+  $('info').textContent='';
+  $('ekran').innerHTML=`<div style="font-size:80px">🏆</div><h2>${zw<0?'Remis!':'Wygrywa '+g.imie[zw]+'!'}</h2>${[0,1].map(i=>`<p class="pas g${i}">${g.imie[i]}: ${g.pkt[i]} pkt, wygrane rundy: ${g.wygrane[i]}</p>`).join('')}<button id="rewanz">Rewanż</button><button id="menu">Wróć do menu</button>`;
+  const imie=g.imie,ile=talia.length;
+  $('rewanz').onclick=()=>{start('duet',kat,ile);Object.assign(g,{imie,wygrane:[0,0],x2:[true,true],stawka:[1,1]});tablica()};
+  $('menu').onclick=menu;
+}
+if(V2){
+  document.body.classList.add('v2');document.title='Za ile to? 2.0';
+}
+if(SYLWESTER)setInterval(()=>{
+  if(document.hidden)return;
+  const x=10+Math.random()*80,y=5+Math.random()*50,h=Math.random()*360;
+  for(let i=0;i<18;i++){
+    const p=document.createElement('i');p.className='iskra';
+    p.style.cssText=`left:${x}%;top:${y}%;background:hsl(${h} 100% 68%);--x:${Math.cos(i*.35)*90}px;--y:${Math.sin(i*.35)*90}px`;
+    document.body.append(p);setTimeout(()=>p.remove(),1200);
+  }
+},900);
+// zegar do eventu sylwestrowego (widoczny tylko przed 2.0)
+if(!V2){
+  const odliczaj=()=>{
+    const ms=START2-Date.now();
+    if(ms<=0)return location.reload();
+    const s=Math.ceil(ms/1000),dni=s/86400|0,dwa=n=>String(n).padStart(2,'0');
+    $('zegar').textContent=`🎆 Event sylwestrowy (30.12, 15:00) za: ${dni} d ${dwa(s/3600%24|0)}:${dwa(s/60%60|0)}:${dwa(s%60)}`;
+  };
+  odliczaj();setInterval(odliczaj,1000);
+}
+menu();
+</script>
+</body>
+</html>
